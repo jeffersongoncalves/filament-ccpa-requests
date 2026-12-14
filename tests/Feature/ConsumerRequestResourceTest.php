@@ -1,5 +1,6 @@
 <?php
 
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Support\Facades\Storage;
 use JeffersonGoncalves\CcpaRequests\Enums\RequestStatus;
 use JeffersonGoncalves\CcpaRequests\Enums\RequestType;
@@ -61,7 +62,7 @@ it('verifies the requester and links the consumer', function () {
     Livewire::test(ViewConsumerRequest::class, ['record' => $request->getKey()])
         ->assertActionHidden('fulfil')
         ->callAction('verify', ['subject_type' => TestUser::class, 'subject_id' => (string) $this->subject->getKey()])
-        ->assertHasNoActionErrors();
+        ->assertHasNoFormErrors();
 
     $request->refresh();
 
@@ -112,7 +113,7 @@ it('completes manual rights with a response and rejects with a reason', function
 
     Livewire::test(ViewConsumerRequest::class, ['record' => $rejected->getKey()])
         ->callAction('reject', ['reason' => ''])
-        ->assertHasActionErrors(['reason' => 'required']);
+        ->assertHasFormErrors(['reason' => 'required']);
 
     Livewire::test(ViewConsumerRequest::class, ['record' => $rejected->getKey()])
         ->callAction('reject', ['reason' => 'Identity not confirmed.']);
@@ -155,8 +156,7 @@ it('confirms receipt once', function () {
 it('offers the same actions on the table rows', function () {
     $request = CcpaRequests::open(RequestType::Know);
 
-    Livewire::test(ListConsumerRequests::class)
-        ->assertTableActionHidden('fulfil', $request)
+    Livewire::test(ListConsumerRequests::class)->assertActionHidden(TestAction::make('fulfil')->table($request))
         ->callTableAction('reject', $request, ['reason' => 'Duplicate.']);
 
     expect($request->fresh()->status)->toBe(RequestStatus::Rejected);
